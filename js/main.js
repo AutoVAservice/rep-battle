@@ -2,8 +2,9 @@
 // ------------------------------------------------------------
 // The app's "conductor": connects the screens, the camera, the counter and the sound.
 // The flow:
-//   Home screen -> "Start workout" -> load model + camera -> 3-2-1 countdown
-//   -> count push-ups -> "End workout" -> summary screen
+//   Home -> setup screen (how to place the phone) -> load model + camera
+//   -> 3-2-1 countdown -> count push-ups -> "End" -> summary -> home
+// Home and History are tabs in the bottom bar.
 // ------------------------------------------------------------
 
 import { PushupCounter, FEEDBACK, PHASE } from "./pushup-counter.js";
@@ -26,7 +27,6 @@ const el = {
   loaderText: $("loader-text"),
   countdown: $("countdown"),
   soundBtn: $("btn-sound"),
-  best: $("best-value"),
   error: $("error"),
   errorText: $("error-text"),
 };
@@ -52,10 +52,85 @@ let soundOn = storage.getSoundOn();
 let session = 0; // grows on every start/end, so an old async step knows it's stale
 
 // ---------- Screen switching ----------
+const DAILY_GOAL = 50;
+
 function showScreen(name) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $(`screen-${name}`).classList.add("active");
-  window.scrollTo(0, 0);
+  $("app").dataset.screen = name; // the CSS shows the tab bar only on home/history
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+  if (name === "home") renderHome();
+  if (name === "history") renderHistory();
+}
+
+// ---------- Home and history screens ----------
+function greeting(hour = new Date().getHours()) {
+  if (hour < 5) return "לילה טוב";
+  if (hour < 12) return "בוקר טוב";
+  if (hour < 17) return "צהריים טובים";
+  if (hour < 21) return "ערב טוב";
+  return "לילה טוב";
+}
+
+function renderHome() {
+  const stats = storage.getStats();
+  $("hello").textContent = greeting();
+  $("today-reps").textContent = stats.today;
+  $("goal-value").textContent = DAILY_GOAL;
+  $("today-ring").style.setProperty("--p", Math.min(100, (stats.today / DAILY_GOAL) * 100));
+  $("streak").textContent = stats.streak;
+  $("best-value").textContent = stats.best;
+  $("total").textContent = stats.total;
+}
+
+const dateFormat = new Intl.DateTimeFormat("he-IL", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function renderHistory() {
+  const history = storage.getHistory(); // newest first
+  const stats = storage.getStats(history);
+  $("h-workouts").textContent = stats.workouts;
+  $("h-total").textContent = stats.total;
+  $("h-best").textContent = stats.best;
+  $("history-empty").hidden = history.length > 0;
+
+  // A workout is a "record" if it beat every workout before it.
+  const records = new Set();
+  let best = 0;
+  [...history].reverse().forEach((w) => {
+    if (w.reps > best) records.add(w);
+    best = Math.max(best, w.reps);
+  });
+
+  const list = $("history-list");
+  list.replaceChildren(
+    ...history.map((w) => {
+      const li = document.createElement("li");
+      const reps = document.createElement("span");
+      reps.className = "h-reps";
+      reps.textContent = w.reps;
+      const text = document.createElement("span");
+      text.className = "h-text";
+      const title = document.createElement("b");
+      title.textContent = dateFormat.format(new Date(w.date));
+      const details = document.createElement("small");
+      details.textContent = `${formatTime(w.seconds)} דק׳ · ${w.rejected} לא נספרו`;
+      text.append(title, details);
+      li.append(reps, text);
+      if (records.has(w)) {
+        const tag = document.createElement("span");
+        tag.className = "h-record";
+        tag.textContent = "שיא";
+        li.append(tag);
+      }
+      return li;
+    })
+  );
 }
 
 function showError(message) {
@@ -205,25 +280,27 @@ function finishWorkout() {
   $("sum-time").textContent = formatTime(seconds);
   $("sum-rejected").textContent = rejected;
   $("sum-pace").textContent = seconds > 5 ? Math.round((reps / seconds) * 60) : 0;
-  $("sum-best").textContent = storage.getBest();
   $("record-badge").hidden = !isRecord;
   showScreen("summary");
 }
 
 // ---------- Sound button ----------
 function updateSoundButton() {
-  el.soundBtn.textContent = soundOn ? "צליל פועל" : "צליל כבוי";
   el.soundBtn.setAttribute("aria-pressed", String(soundOn));
 }
 
 // ---------- Wiring the buttons ----------
+const openSetup = () => showScreen("setup");
+$("btn-fab").addEventListener("click", openSetup);
+$("btn-exercise").addEventListener("click", openSetup);
+$("btn-setup-back").addEventListener("click", () => showScreen("home"));
 $("btn-start").addEventListener("click", startWorkout);
 $("btn-again").addEventListener("click", startWorkout);
 $("btn-stop").addEventListener("click", finishWorkout);
-$("btn-home").addEventListener("click", () => {
-  el.best.textContent = storage.getBest();
-  showScreen("home");
-});
+$("btn-home").addEventListener("click", () => showScreen("home"));
+document.querySelectorAll(".tab").forEach((tab) =>
+  tab.addEventListener("click", () => showScreen(tab.dataset.tab))
+);
 $("btn-error-close").addEventListener("click", () => (el.error.hidden = true));
 el.soundBtn.addEventListener("click", () => {
   soundOn = !soundOn;
@@ -234,6 +311,24 @@ el.soundBtn.addEventListener("click", () => {
 // Close the camera if the user leaves the page
 window.addEventListener("pagehide", endSession);
 
+// ---------- "Install app" button ----------
+// On Android (Chrome), the browser tells us when the app can be installed.
+// We keep that event and show our own button. On iPhone: Share -> "Add to Home Screen".
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  $("btn-install").hidden = false;
+});
+$("btn-install").addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  $("btn-install").hidden = true;
+});
+window.addEventListener("appinstalled", () => ($("btn-install").hidden = true));
+
 // ---------- Starting state ----------
-el.best.textContent = storage.getBest();
+showScreen("home");
 updateSoundButton();

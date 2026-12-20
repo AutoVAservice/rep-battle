@@ -42,6 +42,42 @@ export function saveWorkout(workout) {
   return isRecord;
 }
 
+/** Local date as "YYYY-MM-DD" (by the phone's clock, not UTC). */
+export function dayKey(date) {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/**
+ * Numbers for the home screen.
+ * @returns {{today:number, streak:number, total:number, workouts:number, best:number}}
+ */
+export function getStats(history = getHistory(), now = new Date()) {
+  const repsByDay = new Map();
+  for (const w of history) {
+    const key = dayKey(w.date);
+    repsByDay.set(key, (repsByDay.get(key) ?? 0) + w.reps);
+  }
+
+  // Streak: days in a row with at least one push-up, ending today
+  // (or yesterday, so the streak doesn't "break" before you trained today).
+  let streak = 0;
+  const day = new Date(now);
+  if (!repsByDay.get(dayKey(day))) day.setDate(day.getDate() - 1);
+  while (repsByDay.get(dayKey(day))) {
+    streak += 1;
+    day.setDate(day.getDate() - 1);
+  }
+
+  return {
+    today: repsByDay.get(dayKey(now)) ?? 0,
+    streak,
+    total: history.reduce((sum, w) => sum + w.reps, 0),
+    workouts: history.length,
+    best: history.reduce((max, w) => Math.max(max, w.reps), 0),
+  };
+}
+
 export function getSoundOn() {
   return load().sound ?? true;
 }
