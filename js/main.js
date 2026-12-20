@@ -12,6 +12,7 @@ import { loadPoseModel, startCamera, stopCamera, runPoseLoop } from "./pose.js";
 import { drawSkeleton } from "./skeleton.js";
 import { unlockAudio, sounds } from "./sound.js";
 import * as storage from "./storage.js";
+import { enableRipples, haptic, countUp, floatText, confetti } from "./motion.js";
 
 // ---------- Element shortcuts ----------
 const $ = (id) => document.getElementById(id);
@@ -54,7 +55,15 @@ let session = 0; // grows on every start/end, so an old async step knows it's st
 // ---------- Screen switching ----------
 const DAILY_GOAL = 50;
 
+// Screen "depth": a higher number = deeper into the app. Used for the slide direction.
+const DEPTH = { home: 0, history: 0, setup: 1, workout: 2, summary: 3 };
+let currentScreen = "home";
+
 function showScreen(name) {
+  const from = DEPTH[currentScreen];
+  const to = DEPTH[name];
+  $("app").dataset.dir = to > from ? "forward" : to < from ? "back" : "";
+  currentScreen = name;
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $(`screen-${name}`).classList.add("active");
   $("app").dataset.screen = name; // the CSS shows the tab bar only on home/history
@@ -75,12 +84,19 @@ function greeting(hour = new Date().getHours()) {
 function renderHome() {
   const stats = storage.getStats();
   $("hello").textContent = greeting();
-  $("today-reps").textContent = stats.today;
   $("goal-value").textContent = DAILY_GOAL;
-  $("today-ring").style.setProperty("--p", Math.min(100, (stats.today / DAILY_GOAL) * 100));
-  $("streak").textContent = stats.streak;
-  $("best-value").textContent = stats.best;
-  $("total").textContent = stats.total;
+  countUp($("today-reps"), stats.today, 1100);
+  countUp($("streak"), stats.streak);
+  countUp($("best-value"), stats.best);
+  countUp($("total"), stats.total);
+  // The ring fills up (animated by CSS): 100 = empty, 0 = full
+  const ring = $("today-ring");
+  ring.style.strokeDashoffset = 100;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      ring.style.strokeDashoffset = 100 - Math.min(100, (stats.today / DAILY_GOAL) * 100);
+    })
+  );
 }
 
 const dateFormat = new Intl.DateTimeFormat("he-IL", {
@@ -94,9 +110,9 @@ const dateFormat = new Intl.DateTimeFormat("he-IL", {
 function renderHistory() {
   const history = storage.getHistory(); // newest first
   const stats = storage.getStats(history);
-  $("h-workouts").textContent = stats.workouts;
-  $("h-total").textContent = stats.total;
-  $("h-best").textContent = stats.best;
+  countUp($("h-workouts"), stats.workouts);
+  countUp($("h-total"), stats.total);
+  countUp($("h-best"), stats.best);
   $("history-empty").hidden = history.length > 0;
 
   // A workout is a "record" if it beat every workout before it.
@@ -109,8 +125,9 @@ function renderHistory() {
 
   const list = $("history-list");
   list.replaceChildren(
-    ...history.map((w) => {
+    ...history.map((w, i) => {
       const li = document.createElement("li");
+      li.style.animationDelay = `${Math.min(i, 10) * 50}ms`;
       const reps = document.createElement("span");
       reps.className = "h-reps";
       reps.textContent = w.reps;
@@ -178,9 +195,15 @@ function render(state, landmarks) {
     el.repCount.classList.remove("bump");
     void el.repCount.offsetWidth; // restart the animation
     el.repCount.classList.add("bump");
+    floatText($("counter"), "+1");
+    haptic(30);
     if (soundOn) sounds.good();
   }
-  if (state.rejected > lastRejected && soundOn) sounds.bad();
+  if (state.rejected > lastRejected) {
+    floatText($("counter"), "לא נספרה", "bad");
+    haptic([20, 60, 20]);
+    if (soundOn) sounds.bad();
+  }
   lastReps = state.reps;
   lastRejected = state.rejected;
 }
@@ -243,6 +266,10 @@ async function runCountdown(mySession) {
   for (const n of [3, 2, 1]) {
     if (mySession !== session) return;
     el.countdown.textContent = n;
+    el.countdown.classList.remove("tick");
+    void el.countdown.offsetWidth; // restart the animation
+    el.countdown.classList.add("tick");
+    haptic(15);
     if (soundOn) sounds.tick();
     await new Promise((r) => setTimeout(r, 1000));
   }
@@ -276,12 +303,17 @@ function finishWorkout() {
   endSession();
 
   const isRecord = reps > 0 && storage.saveWorkout({ reps, rejected, seconds: Math.round(seconds) });
-  $("sum-reps").textContent = reps;
+  $("sum-reps").dataset.value = 0;
+  countUp($("sum-reps"), reps, 1000);
   $("sum-time").textContent = formatTime(seconds);
   $("sum-rejected").textContent = rejected;
   $("sum-pace").textContent = seconds > 5 ? Math.round((reps / seconds) * 60) : 0;
   $("record-badge").hidden = !isRecord;
   showScreen("summary");
+  if (isRecord) {
+    confetti($("app"));
+    haptic([30, 50, 30, 50, 60]);
+  }
 }
 
 // ---------- Sound button ----------
@@ -330,5 +362,6 @@ $("btn-install").addEventListener("click", async () => {
 window.addEventListener("appinstalled", () => ($("btn-install").hidden = true));
 
 // ---------- Starting state ----------
+enableRipples();
 showScreen("home");
 updateSoundButton();
