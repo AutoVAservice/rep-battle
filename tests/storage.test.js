@@ -29,3 +29,14 @@ test("streak isn't broken yet if you trained yesterday but not today", () => {
   assert.equal(s.streak, 2);
   assert.equal(s.today, 0);
 });
+
+test("week: 7 days, oldest first, today last with its reps", async () => {
+  const { getWeek } = await import("../js/storage.js");
+  const week = getWeek([{ reps: 10, date: daysAgo(0) }, { reps: 7, date: daysAgo(3) }, { reps: 99, date: daysAgo(9) }], now);
+  assert.equal(week.length, 7);
+  assert.equal(week[6].isToday, true);
+  assert.equal(week[6].reps, 10);
+  assert.equal(week[3].reps, 7);
+  assert.equal(week[6].name, "א׳"); // 20 Dec 2026 is a Sunday
+  assert.equal(week.reduce((s, d) => s + d.reps, 0), 17); // 9 days ago is outside the week
+});

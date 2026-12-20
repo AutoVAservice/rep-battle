@@ -28,7 +28,7 @@ export function drawSkeleton(canvas, landmarks, good) {
   ctx.clearRect(0, 0, w, h);
   if (!landmarks) return;
 
-  const color = good ? "#ffffff" : "#ff5b3a";
+  const color = good ? "#ffffff" : "#ff3d2e";
   const visible = (p) => p && (p.visibility ?? 1) > 0.4;
   const lineWidth = Math.max(3, w / 200);
 
@@ -46,7 +46,7 @@ export function drawSkeleton(canvas, landmarks, good) {
     ctx.stroke();
   }
 
-  ctx.fillStyle = "#1f3bd1";
+  ctx.fillStyle = good ? "#ff3d2e" : "#ffffff";
   for (const i of JOINTS) {
     const p = landmarks[i];
     if (!visible(p)) continue;

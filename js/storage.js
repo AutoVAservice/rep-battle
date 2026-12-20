@@ -78,6 +78,24 @@ export function getStats(history = getHistory(), now = new Date()) {
   };
 }
 
+const DAY_NAMES = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"]; // Sunday..Saturday
+
+/**
+ * Reps for each of the last 7 days, oldest first (today is last).
+ * @returns {Array<{key:string, name:string, reps:number, isToday:boolean}>}
+ */
+export function getWeek(history = getHistory(), now = new Date()) {
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const key = dayKey(d);
+    const reps = history.filter((w) => dayKey(w.date) === key).reduce((sum, w) => sum + w.reps, 0);
+    days.push({ key, name: DAY_NAMES[d.getDay()], reps, isToday: i === 0 });
+  }
+  return days;
+}
+
 export function getSoundOn() {
   return load().sound ?? true;
 }

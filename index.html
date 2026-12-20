@@ -2,180 +2,144 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Rep Battle</title>
   <meta name="description" content="מונה שכיבות שמיכה חכם: המצלמה סופרת את החזרות ובודקת את הביצוע.">
-  <meta name="theme-color" content="#1f3bd1">
-  <!-- Makes it open full screen, like an app, when added to the home screen -->
+  <meta name="theme-color" content="#ffffff">
+  <!-- Opens full screen, like an app, when added to the home screen -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Rep Battle">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- Karantina: Hebrew titles. Oswald: big numbers. Heebo: text. -->
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Karantina:wght@700&family=Oswald:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="app" id="app" data-screen="home">
 
-  <!-- Slowly moving background light (behind every screen) -->
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-
   <!-- ============ Home tab ============ -->
   <section id="screen-home" class="screen active">
-    <header class="appbar appbar-blue">
-      <div class="logo">
-        <img src="assets/icon.svg" alt="" width="32" height="32">
-        <span>Rep Battle</span>
-      </div>
-    </header>
-
     <div class="content">
+      <header class="page-head">
+        <p class="date" id="today-date"></p>
+        <h1 class="page-title">היום</h1>
+      </header>
+
       <div class="today">
-        <p class="hello rise" id="hello" style="--i:0">בוקר טוב</p>
-        <div class="ring rise" style="--i:1">
-          <svg viewBox="0 0 200 200" aria-hidden="true">
-            <defs>
-              <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#ffc23a"/>
-                <stop offset="1" stop-color="#ff5b3a"/>
-              </linearGradient>
-            </defs>
-            <circle class="ring-track" cx="100" cy="100" r="86"/>
-            <circle class="ring-bar" id="today-ring" cx="100" cy="100" r="86" pathLength="100"/>
-          </svg>
-          <div class="ring-inner">
-            <span class="ring-num num" id="today-reps">0</span>
-            <span class="ring-label">שכיבות היום</span>
-          </div>
+        <p class="today-line">
+          <span class="big-num" id="today-reps">0</span>
+          <span class="today-of">/ <span id="goal-value">50</span> שכיבות</span>
+        </p>
+        <div class="bar" role="progressbar" aria-label="התקדמות ליעד היומי" aria-valuemin="0" aria-valuemax="100">
+          <div class="bar-fill" id="today-bar"></div>
         </div>
-        <p class="goal rise" style="--i:2">יעד יומי: <b id="goal-value">50</b></p>
+        <p class="today-hint" id="today-hint"></p>
       </div>
 
-      <div class="stat-row rise" style="--i:3">
-        <div class="stat"><span class="stat-num num" id="streak">0</span><span class="stat-label">ימים ברצף</span></div>
-        <div class="stat"><span class="stat-num num" id="best-value">0</span><span class="stat-label">שיא באימון</span></div>
-        <div class="stat"><span class="stat-num num" id="total">0</span><span class="stat-label">סה״כ שכיבות</span></div>
-      </div>
+      <button class="btn btn-primary btn-block press" id="btn-exercise" type="button">
+        התחל שכיבות שמיכה
+      </button>
 
-      <h2 class="section-title rise" style="--i:4">תרגילים</h2>
-      <div class="list rise" style="--i:5">
-        <button class="item press" id="btn-exercise" type="button">
-          <span class="item-icon">
-            <svg viewBox="0 0 24 24"><path d="M3 15h4l4-3 7 3h3M8 15v3M5 18h6" /><circle cx="5" cy="12" r="2"/></svg>
-          </span>
-          <span class="item-text"><b>שכיבות שמיכה</b><small>ספירה + בדיקת ביצוע</small></span>
-          <svg class="chev" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
-        </button>
-        <div class="item locked">
-          <span class="item-icon">
-            <svg viewBox="0 0 24 24"><path d="M4 4h16M8 4v4a4 4 0 0 0 8 0V4M12 12v8M9 20h6"/></svg>
-          </span>
-          <span class="item-text"><b>מתח</b><small>בקרוב</small></span>
-        </div>
-        <div class="item locked">
-          <span class="item-icon">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="M12 6v6l-4 4v4M12 12l4 4v4M8 9h8"/></svg>
-          </span>
-          <span class="item-text"><b>סקוואט</b><small>בקרוב</small></span>
-        </div>
-      </div>
+      <section class="week" aria-label="השבוע">
+        <h2 class="block-title">7 הימים האחרונים</h2>
+        <div class="week-bars" id="week-bars"></div>
+      </section>
 
-      <button class="install-card press" id="btn-install" type="button" hidden>
+      <dl class="facts">
+        <div><dt>ימים ברצף</dt><dd id="streak">0</dd></div>
+        <div><dt>שיא באימון</dt><dd id="best-value">0</dd></div>
+        <div><dt>סה״כ</dt><dd id="total">0</dd></div>
+      </dl>
+
+      <p class="soon">בקרוב: מתח, סקוואט, פלאנק</p>
+
+      <button class="install press" id="btn-install" type="button" hidden>
         <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-        <span><b>התקן את האפליקציה</b><small>פתיחה מהמסך הראשי, במסך מלא</small></span>
+        התקן את Rep Battle במסך הבית
       </button>
     </div>
   </section>
 
   <!-- ============ History tab ============ -->
   <section id="screen-history" class="screen">
-    <header class="appbar">
-      <h1 class="appbar-title">היסטוריה</h1>
-    </header>
     <div class="content">
-      <div class="stat-row stat-row-light">
-        <div class="stat"><span class="stat-num num" id="h-workouts">0</span><span class="stat-label">אימונים</span></div>
-        <div class="stat"><span class="stat-num num" id="h-total">0</span><span class="stat-label">שכיבות</span></div>
-        <div class="stat"><span class="stat-num num" id="h-best">0</span><span class="stat-label">שיא</span></div>
-      </div>
+      <header class="page-head">
+        <p class="date" id="h-summary"></p>
+        <h1 class="page-title">היסטוריה</h1>
+      </header>
       <ul class="history" id="history-list"></ul>
       <div class="empty" id="history-empty">
-        <svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>
         <b>עוד אין אימונים</b>
-        <p>אחרי האימון הראשון שלך, הוא יופיע כאן.</p>
+        <p>אחרי האימון הראשון שלך הוא יופיע כאן.</p>
       </div>
     </div>
   </section>
 
   <!-- ============ Setup (before workout) ============ -->
-  <section id="screen-setup" class="screen screen-full">
-    <header class="appbar appbar-blue">
-      <button class="press icon-btn" id="btn-setup-back" type="button" aria-label="חזרה">
+  <section id="screen-setup" class="screen">
+    <header class="topbar">
+      <button class="icon-btn press" id="btn-setup-back" type="button" aria-label="חזרה">
         <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
       </button>
-      <h1 class="appbar-title">הכנה לאימון</h1>
     </header>
-    <div class="setup">
-      <svg class="setup-art" viewBox="0 0 400 230" aria-hidden="true">
-        <ellipse cx="200" cy="200" rx="190" ry="26" fill="#3355ff" opacity=".35"/>
-        <g transform="translate(26 120) rotate(-8)">
-          <rect width="40" height="74" rx="8" fill="#0d1330"/>
-          <rect x="4" y="6" width="32" height="60" rx="5" fill="#ff5b3a"/>
+    <div class="content content-plain">
+      <h1 class="page-title">איך להניח את הטלפון</h1>
+      <!-- Side view: phone on the floor, camera looking at the body from the side -->
+      <svg class="diagram" viewBox="0 0 360 170" aria-hidden="true">
+        <line x1="0" y1="150" x2="360" y2="150" stroke="#d9d9d9" stroke-width="2"/>
+        <rect x="14" y="96" width="22" height="54" rx="4" fill="#111"/>
+        <path d="M36 110 L340 70 M36 110 L340 150" stroke="#ff3d2e" stroke-width="2" stroke-dasharray="5 6"/>
+        <g stroke="#111" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M140 108 L222 101 L330 146"/>
+          <path d="M143 108 L138 128 L146 147"/>
         </g>
-        <path class="fov" d="M62 150 L390 70 L390 214 Z" fill="#fff" opacity=".08"/>
-        <g stroke="#fff" stroke-linecap="round" stroke-linejoin="round" fill="none">
-          <path d="M150 138 L230 130 L350 188" stroke-width="18"/>
-          <path d="M154 138 L148 164 L158 192" stroke-width="12"/>
-        </g>
-        <circle cx="128" cy="130" r="18" fill="#fff"/>
-        <g fill="#ff5b3a"><circle cx="150" cy="138" r="6"/><circle cx="230" cy="130" r="6"/><circle cx="350" cy="188" r="6"/></g>
+        <circle cx="120" cy="101" r="13" fill="#111"/>
       </svg>
-      <ol class="tips">
-        <li><b>הטלפון על הרצפה, מהצד</b><span>מטר וחצי עד שניים ממך</span></li>
-        <li><b>כל הגוף בפריים</b><span>מהראש ועד הקרסוליים</span></li>
-        <li><b>תאורה טובה</b><span>לא חלון מאחוריך</span></li>
+      <ol class="steps">
+        <li><b>הטלפון על הרצפה, מהצד.</b> בערך מטר וחצי עד שניים ממך, נשען על משהו.</li>
+        <li><b>כל הגוף בפריים.</b> מהראש ועד הקרסוליים. בלי הקרסוליים אי אפשר לבדוק שהגוף ישר.</li>
+        <li><b>אור מלפנים או מהצד.</b> חלון מאחוריך מקשה על הזיהוי.</li>
       </ol>
-      <p class="privacy">
-        <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        הווידאו נשאר אצלך בטלפון ולא נשלח לשום מקום
-      </p>
+      <p class="note">הווידאו נשאר בטלפון. שום דבר לא מוקלט ולא נשלח.</p>
     </div>
     <footer class="bottom-action">
-      <button id="btn-start" class="btn press btn-primary btn-block" type="button">אני מוכן, התחל</button>
+      <button id="btn-start" class="btn btn-primary btn-block press" type="button">התחל</button>
     </footer>
   </section>
 
-  <!-- ============ Workout (full screen) ============ -->
-  <section id="screen-workout" class="screen screen-full" aria-live="polite">
+  <!-- ============ Workout (full screen camera) ============ -->
+  <section id="screen-workout" class="screen" aria-live="polite">
     <div class="stage">
       <video id="video" playsinline muted></video>
       <canvas id="overlay"></canvas>
 
       <div class="hud-top">
-        <button class="press icon-btn icon-btn-dark" id="btn-sound" type="button" aria-label="צליל" aria-pressed="true">
-          <svg class="ic-on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+        <button class="icon-btn icon-btn-cam press" id="btn-sound" type="button" aria-label="צליל" aria-pressed="true">
+          <svg class="ic-on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6"/></svg>
           <svg class="ic-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></svg>
         </button>
-        <div class="pill"><b id="timer">0:00</b></div>
-        <div class="pill pill-warn"><b id="rejected-count">0</b> לא נספרו</div>
+        <span class="hud-stat" id="timer">0:00</span>
+        <span class="hud-stat hud-rejected"><span id="rejected-count">0</span> לא נספרו</span>
       </div>
 
       <div class="counter" id="counter">
-        <span id="rep-count" class="count num">0</span>
-        <span class="count-label">שכיבות</span>
+        <span id="rep-count" class="count">0</span>
       </div>
 
       <div class="depth" aria-hidden="true">
         <div class="depth-track"><div id="depth-fill" class="depth-fill"></div></div>
-        <span>עומק</span>
       </div>
 
-      <p id="feedback" class="feedback">טוען…</p>
+      <div class="hud-bottom">
+        <p id="feedback" class="feedback">טוען…</p>
+        <button id="btn-stop" class="btn btn-light press" type="button">סיים</button>
+      </div>
 
       <div id="loader" class="loader">
         <div class="spinner"></div>
@@ -183,48 +147,35 @@
       </div>
 
       <div id="countdown" class="countdown" hidden></div>
-
-      <div class="hud-bottom">
-        <button id="btn-stop" class="btn press btn-stop" type="button">
-          <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
-          סיים
-        </button>
-      </div>
     </div>
   </section>
 
   <!-- ============ Summary ============ -->
-  <section id="screen-summary" class="screen screen-full">
-    <div class="summary">
-      <p id="record-badge" class="badge" hidden>
-        <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>
-        שיא חדש!
-      </p>
-      <p class="summary-number num" id="sum-reps">0</p>
-      <h2>שכיבות מלאות</h2>
-      <div class="figures">
-        <div><span id="sum-time">0:00</span><small>זמן</small></div>
-        <div><span id="sum-pace">0</span><small>לדקה</small></div>
-        <div><span id="sum-rejected">0</span><small>לא נספרו</small></div>
-      </div>
+  <section id="screen-summary" class="screen">
+    <div class="content content-plain summary">
+      <p class="record" id="record-badge" hidden>שיא חדש</p>
+      <p class="big-num summary-num" id="sum-reps">0</p>
+      <p class="summary-label">שכיבות מלאות</p>
+      <dl class="facts facts-summary">
+        <div><dt>זמן</dt><dd id="sum-time">0:00</dd></div>
+        <div><dt>בדקה</dt><dd id="sum-pace">0</dd></div>
+        <div><dt>לא נספרו</dt><dd id="sum-rejected">0</dd></div>
+      </dl>
     </div>
     <footer class="bottom-action bottom-action-2">
-      <button id="btn-home" class="btn press btn-ghost" type="button">סיום</button>
-      <button id="btn-again" class="btn press btn-primary" type="button">עוד סיבוב</button>
+      <button id="btn-again" class="btn btn-primary press" type="button">עוד סיבוב</button>
+      <button id="btn-home" class="btn btn-secondary press" type="button">סיום</button>
     </footer>
   </section>
 
   <!-- ============ Bottom tab bar (home + history) ============ -->
   <nav class="tabbar" id="tabbar" aria-label="ניווט">
     <button class="tab press active" data-tab="home" type="button">
-      <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>
-      <span>בית</span>
-    </button>
-    <button class="fab press" id="btn-fab" type="button" aria-label="התחל אימון">
-      <svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg>
+      <span>היום</span>
     </button>
     <button class="tab press" data-tab="history" type="button">
-      <svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
       <span>היסטוריה</span>
     </button>
   </nav>
@@ -232,7 +183,7 @@
   <!-- ============ Error message ============ -->
   <div id="error" class="toast" role="alert" hidden>
     <p id="error-text"></p>
-    <button id="btn-error-close" class="btn press btn-light btn-sm" type="button">הבנתי</button>
+    <button id="btn-error-close" class="toast-btn press" type="button">הבנתי</button>
   </div>
 </div>
 

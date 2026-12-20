@@ -1,8 +1,7 @@
 // motion.js
 // ------------------------------------------------------------
 // Small effects that make the app feel "alive":
-//   - ripple: a circle that spreads from your finger when you press a button
-//   - haptic: a short vibration (Android phones)
+//   - haptic: a short vibration when you press a button (Android phones)
 //   - countUp: a number that "runs" up to its value
 //   - floatText: "+1" that floats up from the counter
 //   - confetti: celebration on a new record
@@ -16,23 +15,11 @@ export function haptic(ms = 10) {
   if (navigator.vibrate) navigator.vibrate(ms);
 }
 
-/** Adds a ripple to every element with the .press class. */
-export function enableRipples(root = document) {
+/** A tiny vibration when any element with the .press class is touched. */
+export function enablePressHaptics(root = document) {
   root.addEventListener("pointerdown", (event) => {
     const target = event.target.closest(".press");
-    if (!target || target.disabled) return;
-    haptic(8);
-    if (reduceMotion.matches) return;
-
-    const rect = target.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height) * 2;
-    const ripple = document.createElement("span");
-    ripple.className = "ripple";
-    ripple.style.width = ripple.style.height = `${size}px`;
-    ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
-    ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
-    target.append(ripple);
-    ripple.addEventListener("animationend", () => ripple.remove());
+    if (target && !target.disabled) haptic(8);
   });
 }
 
@@ -66,7 +53,7 @@ export function floatText(container, text, className = "") {
 /** Confetti from the top of the screen, for a new record. */
 export function confetti(container, pieces = 60) {
   if (reduceMotion.matches) return;
-  const colors = ["#ff5b3a", "#ffffff", "#4d6bff", "#ffc23a"];
+  const colors = ["#ff3d2e", "#111111", "#bdbdbd"];
   const layer = document.createElement("div");
   layer.className = "confetti";
   for (let i = 0; i < pieces; i++) {

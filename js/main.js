@@ -12,7 +12,7 @@ import { loadPoseModel, startCamera, stopCamera, runPoseLoop } from "./pose.js";
 import { drawSkeleton } from "./skeleton.js";
 import { unlockAudio, sounds } from "./sound.js";
 import * as storage from "./storage.js";
-import { enableRipples, haptic, countUp, floatText, confetti } from "./motion.js";
+import { enablePressHaptics, haptic, countUp, floatText, confetti } from "./motion.js";
 
 // ---------- Element shortcuts ----------
 const $ = (id) => document.getElementById(id);
@@ -73,46 +73,72 @@ function showScreen(name) {
 }
 
 // ---------- Home and history screens ----------
-function greeting(hour = new Date().getHours()) {
-  if (hour < 5) return "לילה טוב";
-  if (hour < 12) return "בוקר טוב";
-  if (hour < 17) return "צהריים טובים";
-  if (hour < 21) return "ערב טוב";
-  return "לילה טוב";
-}
+const longDate = new Intl.DateTimeFormat("he-IL", { weekday: "long", day: "numeric", month: "long" });
 
 function renderHome() {
-  const stats = storage.getStats();
-  $("hello").textContent = greeting();
+  const history = storage.getHistory();
+  const stats = storage.getStats(history);
+  const progress = Math.min(1, stats.today / DAILY_GOAL);
+
+  $("today-date").textContent = longDate.format(new Date());
   $("goal-value").textContent = DAILY_GOAL;
-  countUp($("today-reps"), stats.today, 1100);
-  countUp($("streak"), stats.streak);
-  countUp($("best-value"), stats.best);
-  countUp($("total"), stats.total);
-  // The ring fills up (animated by CSS): 100 = empty, 0 = full
-  const ring = $("today-ring");
-  ring.style.strokeDashoffset = 100;
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      ring.style.strokeDashoffset = 100 - Math.min(100, (stats.today / DAILY_GOAL) * 100);
+  countUp($("today-reps"), stats.today, 700);
+  $("streak").textContent = stats.streak;
+  $("best-value").textContent = stats.best;
+  $("total").textContent = stats.total;
+
+  // Progress bar to the daily goal (CSS animates the width)
+  const bar = $("today-bar");
+  bar.style.width = "0%";
+  bar.classList.toggle("done", progress >= 1);
+  requestAnimationFrame(() => requestAnimationFrame(() => (bar.style.width = `${progress * 100}%`)));
+
+  const left = DAILY_GOAL - stats.today;
+  $("today-hint").textContent =
+    stats.today === 0 ? "עוד לא התחלת היום." : left > 0 ? `עוד ${left} ליעד.` : "עברת את היעד היומי.";
+
+  renderWeek(storage.getWeek(history));
+}
+
+/** Seven bars, one per day. Today is red. */
+function renderWeek(days) {
+  const max = Math.max(...days.map((d) => d.reps), 1);
+  $("week-bars").replaceChildren(
+    ...days.map((d, i) => {
+      const day = document.createElement("div");
+      day.className = `day${d.isToday ? " is-today" : ""}`;
+      const col = document.createElement("div");
+      col.className = "day-col";
+      const bar = document.createElement("div");
+      bar.className = `day-bar${d.reps ? "" : " zero"}`;
+      bar.style.height = `${d.reps ? Math.max(6, (d.reps / max) * 100) : 4}%`;
+      bar.style.animationDelay = `${i * 40}ms`;
+      col.append(bar);
+      const num = document.createElement("span");
+      num.className = "day-num";
+      num.textContent = d.reps || "";
+      const name = document.createElement("span");
+      name.className = "day-name";
+      name.textContent = d.name;
+      day.append(col, num, name);
+      return day;
     })
   );
 }
 
 const dateFormat = new Intl.DateTimeFormat("he-IL", {
-  weekday: "short",
+  weekday: "long",
   day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
+  month: "long",
 });
+const timeFormat = new Intl.DateTimeFormat("he-IL", { hour: "2-digit", minute: "2-digit" });
 
 function renderHistory() {
   const history = storage.getHistory(); // newest first
   const stats = storage.getStats(history);
-  countUp($("h-workouts"), stats.workouts);
-  countUp($("h-total"), stats.total);
-  countUp($("h-best"), stats.best);
+  $("h-summary").textContent = history.length
+    ? `${stats.workouts} אימונים · ${stats.total} שכיבות`
+    : "";
   $("history-empty").hidden = history.length > 0;
 
   // A workout is a "record" if it beat every workout before it.
@@ -123,28 +149,27 @@ function renderHistory() {
     best = Math.max(best, w.reps);
   });
 
-  const list = $("history-list");
-  list.replaceChildren(
-    ...history.map((w, i) => {
+  $("history-list").replaceChildren(
+    ...history.map((w) => {
       const li = document.createElement("li");
-      li.style.animationDelay = `${Math.min(i, 10) * 50}ms`;
-      const reps = document.createElement("span");
-      reps.className = "h-reps";
-      reps.textContent = w.reps;
       const text = document.createElement("span");
       text.className = "h-text";
       const title = document.createElement("b");
-      title.textContent = dateFormat.format(new Date(w.date));
+      const when = new Date(w.date);
+      title.textContent = `${dateFormat.format(when)}, ${timeFormat.format(when)}`;
       const details = document.createElement("small");
-      details.textContent = `${formatTime(w.seconds)} דק׳ · ${w.rejected} לא נספרו`;
-      text.append(title, details);
-      li.append(reps, text);
+      details.textContent = `${formatTime(w.seconds)} דקות · ${w.rejected} לא נספרו`;
       if (records.has(w)) {
         const tag = document.createElement("span");
         tag.className = "h-record";
-        tag.textContent = "שיא";
-        li.append(tag);
+        tag.textContent = " · שיא";
+        details.append(tag);
       }
+      text.append(title, details);
+      const reps = document.createElement("span");
+      reps.className = "h-reps";
+      reps.textContent = w.reps;
+      li.append(text, reps);
       return li;
     })
   );
@@ -323,7 +348,6 @@ function updateSoundButton() {
 
 // ---------- Wiring the buttons ----------
 const openSetup = () => showScreen("setup");
-$("btn-fab").addEventListener("click", openSetup);
 $("btn-exercise").addEventListener("click", openSetup);
 $("btn-setup-back").addEventListener("click", () => showScreen("home"));
 $("btn-start").addEventListener("click", startWorkout);
@@ -362,6 +386,6 @@ $("btn-install").addEventListener("click", async () => {
 window.addEventListener("appinstalled", () => ($("btn-install").hidden = true));
 
 // ---------- Starting state ----------
-enableRipples();
+enablePressHaptics();
 showScreen("home");
 updateSoundButton();
