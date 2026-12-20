@@ -1,0 +1,11 @@
+{
+  "name": "rep-battle",
+  "version": "0.1.0",
+  "description": "Smart push-up counter in the browser: the camera counts reps and checks form.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "test": "node --test"
+  }
+}

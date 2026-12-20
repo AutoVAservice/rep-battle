@@ -1,0 +1,14 @@
+{
+  "name": "Rep Battle",
+  "short_name": "Rep Battle",
+  "description": "מונה שכיבות שמיכה חכם עם בדיקת ביצוע",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1f3bd1",
+  "theme_color": "#1f3bd1",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

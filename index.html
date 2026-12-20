@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rep Battle</title>
+  <meta name="description" content="מונה שכיבות שמיכה חכם: המצלמה סופרת את החזרות ובודקת את הביצוע. רץ בדפדפן, בלי התקנה.">
+  <meta name="theme-color" content="#1f3bd1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ============ Screen 1: home (מסך הבית) ============ -->
+  <main id="screen-home" class="screen active">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="brand">Rep Battle</p>
+        <h1>המצלמה סופרת.<br>אתה רק דוחף.</h1>
+        <p class="lead">מונה שכיבות שמיכה חכם: נספרות רק חזרות מלאות עם גוף ישר. בלי רמאויות, בלי התקנה.</p>
+        <button id="btn-start" class="btn btn-primary" type="button">התחל אימון</button>
+        <p class="best">השיא שלך: <strong id="best-value">0</strong> שכיבות</p>
+      </div>
+      <figure class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 400 300" role="img">
+          <defs>
+            <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2a48e0"/>
+              <stop offset="1" stop-color="#16289a"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="200" cy="250" rx="190" ry="34" fill="url(#floor)"/>
+          <!-- phone on the floor -->
+          <g transform="translate(30 168) rotate(-8)">
+            <rect width="44" height="80" rx="9" fill="#0d1330"/>
+            <rect x="4" y="6" width="36" height="66" rx="5" fill="#ff5b3a"/>
+            <text x="22" y="48" text-anchor="middle" font-family="Rubik" font-weight="900" font-size="26" fill="#fff">12</text>
+          </g>
+          <!-- camera field of view -->
+          <path d="M70 196 L380 120 L380 262 Z" fill="#fff" opacity=".08"/>
+          <!-- figure doing a push-up (side view) -->
+          <g stroke="#fff" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="M152 186 L232 178 L352 236" stroke-width="20"/>
+            <path d="M156 186 L150 214 L160 242" stroke-width="13"/>
+          </g>
+          <circle cx="128" cy="178" r="20" fill="#fff"/>
+          <ellipse cx="160" cy="246" rx="16" ry="5" fill="#0d1330" opacity=".35"/>
+          <ellipse cx="354" cy="246" rx="12" ry="4" fill="#0d1330" opacity=".35"/>
+          <!-- body-line check points -->
+          <g fill="#ff5b3a">
+            <circle cx="152" cy="186" r="7"/>
+            <circle cx="232" cy="178" r="7"/>
+            <circle cx="352" cy="236" r="7"/>
+          </g>
+        </svg>
+      </figure>
+    </section>
+
+    <section class="tips band">
+      <h2>לפני שמתחילים</h2>
+      <ol class="steps">
+        <li><b>מצלמה מהצד</b><span>שים את הטלפון או המחשב על הרצפה, בערך מטר וחצי עד שניים ממך, כך שהמצלמה רואה אותך מהצד.</span></li>
+        <li><b>כל הגוף בפריים</b><span>מהראש ועד כפות הרגליים. אם המצלמה לא רואה את הקרסוליים, היא לא יכולה לבדוק שהגוף ישר.</span></li>
+        <li><b>תאורה טובה</b><span>אור מלפנים או מהצד, לא מאחוריך. תאורה חלשה מבלבלת את זיהוי התנוחה.</span></li>
+      </ol>
+      <p class="privacy">הווידאו נשאר אצלך במכשיר. שום דבר לא מוקלט ולא נשלח לשרת.</p>
+    </section>
+  </main>
+
+  <!-- ============ Screen 2: workout ============ -->
+  <main id="screen-workout" class="screen" aria-live="polite">
+    <div class="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+
+      <div class="hud-top">
+        <div class="counter">
+          <span id="rep-count" class="count">0</span>
+          <span class="count-label">שכיבות</span>
+        </div>
+        <div class="stats">
+          <span><b id="timer">0:00</b> זמן</span>
+          <span><b id="rejected-count">0</b> לא נספרו</span>
+        </div>
+      </div>
+
+      <div class="depth" aria-hidden="true">
+        <div class="depth-track"><div id="depth-fill" class="depth-fill"></div></div>
+        <span>עומק</span>
+      </div>
+
+      <p id="feedback" class="feedback">טוען…</p>
+
+      <div id="loader" class="loader">
+        <div class="spinner"></div>
+        <p id="loader-text">טוען את מודל זיהוי התנוחה…</p>
+      </div>
+
+      <div id="countdown" class="countdown" hidden></div>
+
+      <div class="hud-bottom">
+        <button id="btn-sound" class="btn btn-ghost" type="button" aria-pressed="true">צליל פועל</button>
+        <button id="btn-stop" class="btn btn-light" type="button">סיים אימון</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ Screen 3: summary ============ -->
+  <main id="screen-summary" class="screen">
+    <section class="summary band">
+      <p id="record-badge" class="badge" hidden>שיא חדש!</p>
+      <p class="summary-number"><span id="sum-reps">0</span></p>
+      <h2>שכיבות מלאות</h2>
+      <dl class="figures">
+        <div><dt>זמן</dt><dd id="sum-time">0:00</dd></div>
+        <div><dt>לא נספרו</dt><dd id="sum-rejected">0</dd></div>
+        <div><dt>שכיבות לדקה</dt><dd id="sum-pace">0</dd></div>
+        <div><dt>השיא שלך</dt><dd id="sum-best">0</dd></div>
+      </dl>
+      <div class="actions">
+        <button id="btn-again" class="btn btn-primary" type="button">עוד סיבוב</button>
+        <button id="btn-home" class="btn btn-ghost-dark" type="button">חזרה לבית</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Error message ============ -->
+  <div id="error" class="error" role="alert" hidden>
+    <p id="error-text"></p>
+    <button id="btn-error-close" class="btn btn-light" type="button">הבנתי</button>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
